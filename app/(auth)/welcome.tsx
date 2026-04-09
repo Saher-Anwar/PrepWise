@@ -13,6 +13,13 @@ import {
 import { useColorScheme } from 'nativewind';
 import * as React from 'react';
 import { View } from 'react-native';
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const FEATURES = [
@@ -29,6 +36,46 @@ const FEATURES = [
     label: 'Smart pantry tracking',
   },
 ] as const;
+
+const SLIDE_DELAY_MS = 150;
+const SLIDE_OFFSET = 60;
+
+function FeatureItem({
+  icon: FeatureIcon,
+  label,
+  index,
+  isDark,
+}: {
+  icon: (typeof FEATURES)[number]['icon'];
+  label: string;
+  index: number;
+  isDark: boolean;
+}) {
+  const translateX = useSharedValue(SLIDE_OFFSET);
+  const opacity = useSharedValue(0);
+
+  React.useEffect(() => {
+    const delay = index * SLIDE_DELAY_MS;
+    translateX.value = withDelay(delay, withSpring(0, { damping: 18, stiffness: 120 }));
+    opacity.value = withDelay(delay, withSpring(1, { damping: 20, stiffness: 100 }));
+  }, []);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View
+      style={animatedStyle}
+      className="flex-row items-center gap-4 rounded-2xl bg-muted/60 px-4 py-3">
+      <View className="size-9 items-center justify-center rounded-xl bg-primary/10">
+        <FeatureIcon size={18} color={isDark ? '#f5f5f5' : '#1a1a1a'} strokeWidth={1.8} />
+      </View>
+      <Text className="text-sm font-medium text-foreground">{label}</Text>
+    </Animated.View>
+  );
+}
 
 export default function WelcomeScreen() {
   const { colorScheme, toggleColorScheme } = useColorScheme();
@@ -64,24 +111,13 @@ export default function WelcomeScreen() {
       <View className="flex-1 items-center justify-between px-6 pb-10 pt-6">
         {/* Feature highlights */}
         <View className="w-full gap-3">
-          {FEATURES.map(({ icon: Icon, label }) => (
-            <View
-              key={label}
-              className="flex-row items-center gap-4 rounded-2xl bg-muted/60 px-4 py-3">
-              <View className="size-9 items-center justify-center rounded-xl bg-primary/10">
-                <Icon
-                  size={18}
-                  color={isDark ? '#f5f5f5' : '#1a1a1a'}
-                  strokeWidth={1.8}
-                />
-              </View>
-              <Text className="text-sm font-medium text-foreground">{label}</Text>
-            </View>
+          {FEATURES.map(({ icon, label }, index) => (
+            <FeatureItem key={label} icon={icon} label={label} index={index} isDark={isDark} />
           ))}
         </View>
 
         {/* CTA buttons */}
-        <View className="w-full gap-4">
+        <Animated.View entering={FadeIn.delay(600).duration(400)} className="w-full gap-4">
           <Link href="/(auth)/sign-up" asChild>
             <Button size="lg" className="w-full rounded-2xl">
               <Text className="text-base font-semibold">Get Started</Text>
@@ -95,7 +131,7 @@ export default function WelcomeScreen() {
               </Text>
             </Button>
           </Link>
-        </View>
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
